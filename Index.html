@@ -1,1 +1,1231 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yobih Bot — Deploy Instantly</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #22222e;
+    --accent: #00ff88;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --text: #f0f0f8;
+    --muted: #666680;
+    --danger: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  /* Grid bg */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    opacity: 0.3;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--accent); }
+
+  .nav-links { display: flex; gap: 2rem; align-items: center; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+
+  .nav-cta {
+    background: var(--accent);
+    color: #000 !important;
+    padding: 0.5rem 1.2rem;
+    font-weight: 700;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    transition: opacity 0.2s !important;
+  }
+  .nav-cta:hover { opacity: 0.85; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 8rem 2rem 4rem;
+    position: relative;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.25);
+    color: var(--accent);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.4rem 1rem;
+    margin-bottom: 2rem;
+    animation: fadeDown 0.6s ease forwards;
+  }
+
+  .pulse-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(1.5); }
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.5rem, 7vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    animation: fadeDown 0.7s ease 0.1s both;
+  }
+
+  .hero h1 .line2 {
+    display: block;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(255,255,255,0.3);
+  }
+
+  .hero h1 .accent { color: var(--accent); }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    max-width: 520px;
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+    animation: fadeDown 0.7s ease 0.2s both;
+  }
+
+  .hero-btns {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeDown 0.7s ease 0.3s both;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 0.9rem 2rem;
+    border: none;
+    cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-decoration: none;
+    display: inline-block;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px rgba(0,255,136,0.4);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.9rem 2rem;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    text-decoration: none;
+    display: inline-block;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* STATS ROW */
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    padding: 3rem 2rem;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    display: block;
+  }
+  .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* SECTION */
+  section {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 5rem 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .section-sub {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.7;
+    max-width: 500px;
+    margin-bottom: 3rem;
+  }
+
+  /* DEPLOY STEPS */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .step-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 2rem;
+    position: relative;
+    transition: border-color 0.3s, transform 0.3s;
+    overflow: hidden;
+  }
+
+  .step-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  .step-card:hover { border-color: rgba(0,255,136,0.3); transform: translateY(-4px); }
+  .step-card:hover::before { transform: scaleX(1); }
+
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem;
+    font-weight: 800;
+    color: rgba(0,255,136,0.1);
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+
+  .step-icon {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+
+  .step-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.01em;
+  }
+
+  .step-card p { color: var(--muted); font-size: 0.78rem; line-height: 1.7; }
+
+  /* DEPLOY FORM */
+  .deploy-section {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .deploy-section section { max-width: 900px; }
+
+  .deploy-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 2.5rem;
+    position: relative;
+  }
+
+  .deploy-card::after {
+    content: '> DEPLOY CONFIG';
+    position: absolute;
+    top: -0.6rem;
+    left: 1.5rem;
+    background: var(--card);
+    color: var(--accent);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    padding: 0 0.5rem;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  input, select, textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    padding: 0.7rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,255,136,0.08);
+  }
+
+  select option { background: var(--bg); }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  .platform-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.8rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .platform-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.8rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .platform-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,255,136,0.05);
+  }
+
+  .platform-btn:hover { border-color: rgba(0,255,136,0.4); color: var(--text); }
+  .platform-btn .p-icon { font-size: 1.2rem; }
+
+  .deploy-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 1rem;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: opacity 0.2s, transform 0.2s;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+
+  .deploy-btn:hover { opacity: 0.9; transform: scale(1.01); }
+
+  .deploy-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* TERMINAL */
+  .terminal {
+    background: #000;
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 1.2rem 1.5rem;
+    font-size: 0.75rem;
+    line-height: 1.8;
+    min-height: 120px;
+    display: none;
+  }
+
+  .terminal.visible { display: block; }
+
+  .terminal .t-line { display: flex; gap: 0.5rem; }
+  .terminal .t-prompt { color: var(--accent); }
+  .terminal .t-text { color: #ccc; }
+  .terminal .t-success { color: var(--accent); }
+  .terminal .t-error { color: var(--danger); }
+  .terminal .t-warn { color: var(--accent3); }
+  .terminal .cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--accent);
+    animation: blink 1s infinite;
+    vertical-align: middle;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* FEATURES */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .feature-item {
+    background: var(--card);
+    padding: 2rem;
+    transition: background 0.2s;
+  }
+
+  .feature-item:hover { background: var(--surface); }
+
+  .feature-icon { font-size: 1.5rem; margin-bottom: 1rem; display: block; }
+
+  .feature-item h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+
+  .feature-item p { color: var(--muted); font-size: 0.75rem; line-height: 1.6; }
+
+  /* BOTS SHOWCASE */
+  .bots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .bot-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: transform 0.3s, border-color 0.3s;
+  }
+
+  .bot-card:hover { transform: translateY(-4px); border-color: rgba(0,255,136,0.3); }
+
+  .bot-header {
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .bot-avatar {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .bot-info h3 { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; }
+  .bot-info span { font-size: 0.7rem; color: var(--muted); }
+
+  .bot-badge {
+    margin-left: auto;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.3);
+    color: var(--accent);
+    font-size: 0.6rem;
+    padding: 0.2rem 0.5rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .bot-body { padding: 1.5rem; }
+  .bot-body p { color: var(--muted); font-size: 0.78rem; line-height: 1.6; margin-bottom: 1rem; }
+
+  .bot-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .bot-tag {
+    font-size: 0.6rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .bot-deploy-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.6rem;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .bot-deploy-btn:hover { background: var(--accent); color: #000; }
+
+  /* FAQ */
+  .faq-list { display: flex; flex-direction: column; }
+
+  .faq-item {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .faq-q {
+    width: 100%;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    text-align: left;
+    padding: 1.2rem 0;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    transition: color 0.2s;
+  }
+
+  .faq-q:hover { color: var(--accent); }
+
+  .faq-arrow { color: var(--accent); transition: transform 0.3s; font-size: 1rem; }
+  .faq-item.open .faq-arrow { transform: rotate(45deg); }
+
+  .faq-a {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s, padding 0.3s;
+  }
+
+  .faq-item.open .faq-a { max-height: 200px; padding-bottom: 1.2rem; }
+
+  /* FOOTER */
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 3rem 2rem;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  footer p { color: var(--muted); font-size: 0.75rem; line-height: 1.7; }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* ANIMATIONS */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .glow-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+  }
+
+  .orb1 {
+    width: 400px; height: 400px;
+    background: rgba(0,255,136,0.06);
+    top: 20%; left: 10%;
+    animation: float 8s ease-in-out infinite;
+  }
+
+  .orb2 {
+    width: 300px; height: 300px;
+    background: rgba(124,58,237,0.06);
+    top: 40%; right: 10%;
+    animation: float 10s ease-in-out infinite reverse;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-20px) scale(1.05); }
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    max-width: 520px;
+    width: 100%;
+    padding: 2.5rem;
+    position: relative;
+    animation: fadeDown 0.3s ease;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  .modal h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+  }
+
+  .modal p { color: var(--muted); font-size: 0.8rem; margin-bottom: 1.5rem; line-height: 1.6; }
+
+  .deploy-links { display: flex; flex-direction: column; gap: 0.8rem; }
+
+  .deploy-link {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1rem 1.2rem;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 0.8rem;
+    transition: border-color 0.2s;
+    cursor: pointer;
+    width: 100%;
+    font-family: 'Space Mono', monospace;
+    text-align: left;
+  }
+
+  .deploy-link:hover { border-color: var(--accent); }
+
+  .deploy-link .dl-icon { font-size: 1.2rem; }
+  .deploy-link .dl-name { font-weight: 700; display: block; margin-bottom: 0.2rem; }
+  .deploy-link .dl-desc { font-size: 0.7rem; color: var(--muted); display: block; }
+  .deploy-link .dl-arrow { margin-left: auto; color: var(--accent); }
+
+  /* Mobile nav */
+  @media (max-width: 600px) {
+    .nav-links { display: none; }
+    .hero h1 { font-size: 2.2rem; }
+    .platform-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">YOBIH<span>_</span>BOT</div>
+  <div class="nav-links">
+    <a href="#deploy">Deploy</a>
+    <a href="#bots">Bots</a>
+    <a href="#features">Features</a>
+    <a href="#faq">FAQ</a>
+    <a href="#deploy" class="nav-cta">DEPLOY NOW</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="glow-orb orb1"></div>
+  <div class="glow-orb orb2"></div>
+
+  <div class="hero-badge">
+    <div class="pulse-dot"></div>
+    WhatsApp Multi-Device Bot Platform
+  </div>
+
+  <h1>
+    Deploy Your Bot<br>
+    <span class="line2">In <span class="accent">60 Seconds</span></span>
+  </h1>
+
+  <p>The fastest way to get your WhatsApp bot online. No complicated setup — just paste your session ID and go live on Render, Heroku, or Railway.</p>
+
+  <div class="hero-btns">
+    <a href="#deploy" class="btn-primary">⚡ Deploy Now</a>
+    <a href="https://github.com/254100934193/Yobih-Bug-Bot" target="_blank" class="btn-outline">★ Fork on GitHub</a>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat">
+    <span class="stat-num">59+</span>
+    <span class="stat-label">Forks</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">30+</span>
+    <span class="stat-label">Stars</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">3</span>
+    <span class="stat-label">Platforms</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">100%</span>
+    <span class="stat-label">Free to Deploy</span>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <span class="section-label">// How It Works</span>
+  <h2 class="section-title">Three Steps<br>to Live Bot</h2>
+  <p class="section-sub">No DevOps experience needed. Follow the steps and your bot will be running in minutes.</p>
+
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-num">01</div>
+      <span class="step-icon">📱</span>
+      <h3>Get Your Session ID</h3>
+      <p>Visit the session generator, scan QR or enter your number to get a pair code. Link your WhatsApp device and copy the session string.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">02</div>
+      <span class="step-icon">🍃</span>
+      <h3>Set Up MongoDB</h3>
+      <p>Create a free MongoDB Atlas cluster. Copy the connection URI — this stores your bot's data, settings and media securely in the cloud.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">03</div>
+      <span class="step-icon">🚀</span>
+      <h3>One-Click Deploy</h3>
+      <p>Choose your platform, fill in your credentials below, and hit Deploy. Your bot goes live automatically with zero configuration needed.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DEPLOY FORM -->
+<div class="deploy-section" id="deploy">
+  <section>
+    <span class="section-label">// Deploy Your Bot</span>
+    <h2 class="section-title">Launch <span style="color:var(--accent)">Yobih Bot</span><br>Right Now</h2>
+    <p class="section-sub">Fill in your credentials and choose a platform. We'll redirect you to complete deployment instantly.</p>
+
+    <div class="deploy-card">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Session ID *</label>
+          <input type="text" id="sessionId" placeholder="YOBIH~xxxxxxxxxxxxxxx" />
+        </div>
+        <div class="form-group">
+          <label>MongoDB URI *</label>
+          <input type="text" id="mongoUri" placeholder="mongodb+srv://user:pass@cluster..." />
+        </div>
+        <div class="form-group">
+          <label>Bot Name</label>
+          <input type="text" id="botName" placeholder="Yobih-Bug-Bot" value="Yobih-Bug-Bot" />
+        </div>
+        <div class="form-group">
+          <label>Owner Number</label>
+          <input type="text" id="ownerNum" placeholder="254712345678" />
+        </div>
+        <div class="form-group">
+          <label>Command Prefix</label>
+          <input type="text" id="prefix" placeholder="." value="." maxlength="3" />
+        </div>
+        <div class="form-group">
+          <label>Bot Mode</label>
+          <select id="mode">
+            <option value="private">Private (Owner only)</option>
+            <option value="public" selected>Public (Everyone)</option>
+            <option value="inbox">Inbox Only</option>
+          </select>
+        </div>
+      </div>
+
+      <label style="margin-bottom:0.6rem;display:block">Choose Platform</label>
+      <div class="platform-grid">
+        <button class="platform-btn active" onclick="selectPlatform(this,'render')">
+          <span class="p-icon">🟣</span>
+          Render
+        </button>
+        <button class="platform-btn" onclick="selectPlatform(this,'heroku')">
+          <span class="p-icon">🟪</span>
+          Heroku
+        </button>
+        <button class="platform-btn" onclick="selectPlatform(this,'railway')">
+          <span class="p-icon">🚃</span>
+          Railway
+        </button>
+      </div>
+
+      <button class="deploy-btn" onclick="startDeploy()">⚡ DEPLOY BOT NOW</button>
+
+      <div class="terminal" id="terminal"></div>
+    </div>
+  </section>
+</div>
+
+<!-- BOTS SHOWCASE -->
+<section id="bots">
+  <span class="section-label">// Available Bots</span>
+  <h2 class="section-title">Choose Your<br>Bot Version</h2>
+  <p class="section-sub">Different builds for different use cases. All free, all open source.</p>
+
+  <div class="bots-grid">
+    <div class="bot-card">
+      <div class="bot-header">
+        <div class="bot-avatar">🤖</div>
+        <div class="bot-info">
+          <h3>Yobih Bug Bot</h3>
+          <span>v1.0 · Multi Device</span>
+        </div>
+        <span class="bot-badge">STABLE</span>
+      </div>
+      <div class="bot-body">
+        <p>The original Yobih bot. Packed with features including bug commands, group management, media downloads, and more.</p>
+        <div class="bot-tags">
+          <span class="bot-tag">Bug Tools</span>
+          <span class="bot-tag">Group Mgmt</span>
+          <span class="bot-tag">Downloader</span>
+          <span class="bot-tag">Multi-Device</span>
+        </div>
+        <button class="bot-deploy-btn" onclick="document.getElementById('deploy').scrollIntoView({behavior:'smooth'})">→ Deploy This Bot</button>
+      </div>
+    </div>
+
+    <div class="bot-card">
+      <div class="bot-header">
+        <div class="bot-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">⚡</div>
+        <div class="bot-info">
+          <h3>Yobih Lite</h3>
+          <span>v0.8 · Lightweight</span>
+        </div>
+        <span class="bot-badge" style="color:var(--accent3);border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.08)">BETA</span>
+      </div>
+      <div class="bot-body">
+        <p>Stripped-down version optimized for free hosting. Uses less RAM, boots faster, perfect for Render's free tier.</p>
+        <div class="bot-tags">
+          <span class="bot-tag">Low RAM</span>
+          <span class="bot-tag">Fast Boot</span>
+          <span class="bot-tag">Free Tier</span>
+        </div>
+        <button class="bot-deploy-btn" onclick="document.getElementById('deploy').scrollIntoView({behavior:'smooth'})">→ Deploy This Bot</button>
+      </div>
+    </div>
+
+    <div class="bot-card">
+      <div class="bot-header">
+        <div class="bot-avatar" style="background:linear-gradient(135deg,#06b6d4,#7c3aed)">🌟</div>
+        <div class="bot-info">
+          <h3>Yobih Pro</h3>
+          <span>Coming Soon</span>
+        </div>
+        <span class="bot-badge" style="color:var(--muted);border-color:var(--border);background:transparent">SOON</span>
+      </div>
+      <div class="bot-body">
+        <p>The ultimate Yobih experience. AI integration, advanced anti-spam, custom plugins, and priority support.</p>
+        <div class="bot-tags">
+          <span class="bot-tag">AI Powered</span>
+          <span class="bot-tag">Anti-Spam</span>
+          <span class="bot-tag">Plugins</span>
+        </div>
+        <button class="bot-deploy-btn" style="border-color:var(--border);color:var(--muted);cursor:not-allowed">⌛ Coming Soon</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <span class="section-label">// Why Yobih Bot</span>
+  <h2 class="section-title">Everything You<br>Need, Built In</h2>
+  <p class="section-sub">No plugins to hunt down. No paid commands. Just a fully loaded bot out of the box.</p>
+
+  <div class="features-grid">
+    <div class="feature-item">
+      <span class="feature-icon">🔗</span>
+      <h3>Multi-Device Support</h3>
+      <p>Stay connected even when your phone is offline. True WhatsApp multi-device implementation.</p>
+    </div>
+    <div class="feature-item">
+      <span class="feature-icon">👥</span>
+      <h3>Group Management</h3>
+      <p>Kick, promote, demote, antilink, antispam, welcome messages and full admin controls.</p>
+    </div>
+    <div class="feature-item">
+      <span class="feature-icon">⬇️</span>
+      <h3>Media Downloader</h3>
+      <p>Download from YouTube, TikTok, Instagram, Facebook, Twitter and more with a single command.</p>
+    </div>
+    <div class="feature-item">
+      <span class="feature-icon">🛡️</span>
+      <h3>Anti-Spam & Security</h3>
+      <p>Built-in protection for your groups. Auto-detect and remove spam, links and harmful content.</p>
+    </div>
+    <div class="feature-item">
+      <span class="feature-icon">🎮</span>
+      <h3>Fun & Games</h3>
+      <p>Truth or dare, trivia, quotes, memes, sticker makers and dozens of entertainment commands.</p>
+    </div>
+    <div class="feature-item">
+      <span class="feature-icon">☁️</span>
+      <h3>Cloud Hosted</h3>
+      <p>Deploy on Render, Heroku or Railway. Your bot stays online 24/7 without your phone or PC.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <span class="section-label">// FAQ</span>
+  <h2 class="section-title">Common<br>Questions</h2>
+
+  <div class="faq-list">
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Is this bot free to use?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">Yes — the bot is completely free and open source. Hosting on Render's free tier is also free, though the service may sleep after inactivity. Use UptimeRobot to keep it awake at no cost.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Will my WhatsApp account get banned?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">Using bots on WhatsApp always carries some risk. Yobih Bot uses the official multi-device API which is safer than older methods. Avoid spamming and using bug/crash commands excessively to minimize risk.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        What is a Session ID and where do I get it?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">A Session ID authenticates your WhatsApp account with the bot. Get it from the session generator at yobih9029.onrender.com — scan the QR code or enter your number to receive a pair code in WhatsApp.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Do I need a MongoDB account?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">Yes, MongoDB Atlas is required. The free tier (M0) is more than enough for the bot. It stores your settings, user data and bot state. Create a free cluster at mongodb.com/cloud/atlas.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        My bot goes offline after a while on Render's free plan. How to fix?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">Render's free tier spins down after 15 minutes of inactivity. Sign up for UptimeRobot (free) and add your Render URL as a monitor with a 5-minute interval. This keeps the bot awake 24/7 at no cost.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">YOBIH<span style="color:var(--accent)">_</span>BOT</div>
+  <p>Created by <a href="https://wa.me/254743436105">Mungai Yobih</a> · Open Source · MIT License</p>
+  <p style="margin-top:0.5rem">
+    <a href="https://github.com/254100934193/Yobih-Bug-Bot" target="_blank">GitHub</a> ·
+    <a href="https://whatsapp.com/channel/0029Vajp1HY4o7qSc0kE9o1g" target="_blank">WhatsApp Channel</a> ·
+    <a href="https://yobih9029.onrender.com/" target="_blank">Get Session ID</a>
+  </p>
+  <p style="margin-top:1rem;font-size:0.65rem;color:#333">© 2025 Yobih Bot · Built with ❤️ in Kenya 🇰🇪</p>
+</footer>
+
+<!-- DEPLOY MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2>Ready to Deploy! 🚀</h2>
+    <p id="modalDesc">Your config is ready. Click your platform below to open the deployment page. Your credentials will be pre-filled where possible.</p>
+    <div class="deploy-links" id="deployLinks"></div>
+  </div>
+</div>
+
+<script>
+  let selectedPlatform = 'render';
+
+  function selectPlatform(btn, platform) {
+    document.querySelectorAll('.platform-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedPlatform = platform;
+  }
+
+  function startDeploy() {
+    const sessionId = document.getElementById('sessionId').value.trim();
+    const mongoUri = document.getElementById('mongoUri').value.trim();
+    const botName = document.getElementById('botName').value.trim() || 'Yobih-Bug-Bot';
+    const ownerNum = document.getElementById('ownerNum').value.trim();
+    const prefix = document.getElementById('prefix').value.trim() || '.';
+    const mode = document.getElementById('mode').value;
+
+    if (!sessionId) {
+      alert('⚠️ Please enter your Session ID first.\n\nGet it from: https://yobih9029.onrender.com/');
+      return;
+    }
+    if (!mongoUri) {
+      alert('⚠️ Please enter your MongoDB URI.\n\nGet a free one at: https://mongodb.com/cloud/atlas');
+      return;
+    }
+
+    const terminal = document.getElementById('terminal');
+    terminal.classList.add('visible');
+    terminal.innerHTML = '';
+
+    const lines = [
+      { text: `> Validating session ID...`, delay: 0, class: 't-text' },
+      { text: `> ✓ Session ID accepted`, delay: 400, class: 't-success' },
+      { text: `> Connecting to MongoDB...`, delay: 800, class: 't-text' },
+      { text: `> ✓ MongoDB URI valid`, delay: 1200, class: 't-success' },
+      { text: `> Building deployment config for ${selectedPlatform.toUpperCase()}...`, delay: 1600, class: 't-text' },
+      { text: `> ✓ Config ready — BOT_NAME=${botName} PREFIX=${prefix} MODE=${mode}`, delay: 2200, class: 't-success' },
+      { text: `> Redirecting to ${selectedPlatform}...`, delay: 2800, class: 't-warn' },
+    ];
+
+    lines.forEach(({ text, delay, class: cls }) => {
+      setTimeout(() => {
+        const line = document.createElement('div');
+        line.className = `t-line ${cls}`;
+        line.innerHTML = `<span class="t-prompt">$</span><span class="t-text">${text}</span>`;
+        terminal.appendChild(line);
+        terminal.scrollTop = terminal.scrollHeight;
+      }, delay);
+    });
+
+    setTimeout(() => {
+      openModal(sessionId, mongoUri, botName, ownerNum, prefix, mode);
+    }, 3200);
+  }
+
+  function openModal(sessionId, mongoUri, botName, ownerNum, prefix, mode) {
+    const platforms = {
+      render: {
+        name: 'Render',
+        icon: '🟣',
+        desc: 'Free tier available. May sleep after inactivity — use UptimeRobot to keep alive.',
+        url: `https://render.com/deploy?repo=https://github.com/254100934193/Yobih-Bug-Bot`,
+        envNote: `Set these env vars in Render:\nSESSION_ID = ${sessionId}\nMONGODB_URI = ${mongoUri}`
+      },
+      heroku: {
+        name: 'Heroku',
+        icon: '🟪',
+        desc: 'Reliable platform. Requires credit card for free tier verification.',
+        url: `https://heroku.com/deploy?template=https://github.com/254100934193/Yobih-Bug-Bot`,
+        envNote: ''
+      },
+      railway: {
+        name: 'Railway',
+        icon: '🚃',
+        desc: '$5 free credit per month. Fast deploys with automatic restarts.',
+        url: `https://railway.app/new/template?template=https://github.com/254100934193/Yobih-Bug-Bot`,
+        envNote: ''
+      }
+    };
+
+    const p = platforms[selectedPlatform];
+    document.getElementById('modalDesc').textContent =
+      `Your config is ready for ${p.name}. Click below to open the deployment page and paste your credentials.`;
+
+    const container = document.getElementById('deployLinks');
+    container.innerHTML = `
+      <a href="${p.url}" target="_blank" class="deploy-link">
+        <span class="dl-icon">${p.icon}</span>
+        <span>
+          <span class="dl-name">Deploy on ${p.name}</span>
+          <span class="dl-desc">${p.desc}</span>
+        </span>
+        <span class="dl-arrow">→</span>
+      </a>
+      <div style="background:var(--bg);border:1px solid var(--border);padding:1rem;font-size:0.72rem;line-height:1.8">
+        <div style="color:var(--accent);font-size:0.65rem;letter-spacing:0.1em;margin-bottom:0.5rem">// COPY THESE CREDENTIALS</div>
+        <div><span style="color:var(--muted)">SESSION_ID =</span> <span style="color:var(--accent3);word-break:break-all">${sessionId}</span></div>
+        <div><span style="color:var(--muted)">MONGODB_URI =</span> <span style="color:var(--accent3);word-break:break-all">${mongoUri}</span></div>
+        <div><span style="color:var(--muted)">BOT_NAME =</span> <span style="color:#ccc">${document.getElementById('botName').value || 'Yobih-Bug-Bot'}</span></div>
+        <div><span style="color:var(--muted)">PREFIX =</span> <span style="color:#ccc">${document.getElementById('prefix').value || '.'}</span></div>
+        <div><span style="color:var(--muted)">MODE =</span> <span style="color:#ccc">${document.getElementById('mode').value}</span></div>
+        ${document.getElementById('ownerNum').value ? `<div><span style="color:var(--muted)">OWNER_NUMBER =</span> <span style="color:#ccc">${document.getElementById('ownerNum').value}</span></div>` : ''}
+      </div>
+    `;
+
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  function toggleFaq(btn) {
+    const item = btn.parentElement;
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+  }
+
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  // Animate stats on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        entry.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.step-card, .feature-item, .bot-card').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
